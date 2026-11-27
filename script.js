@@ -237,7 +237,7 @@ function slaMarkup(ticket) {
     "Tempo útil restante";
 
   return `
-    <div class="sla-box ${stateClass}">
+    <div class="sla-box ${stateClass}" data-sla="${ticket.id}">
       <div class="sla-label">${label}</div>
       <div class="sla-time">
         ${ticket.status === "resolved" ? "Concluído" : remaining}
@@ -346,24 +346,30 @@ function renderEmployee() {
     `;
 }
 
-function renderTechnician() {
+function updateStats() {
   const now = Date.now();
-
   const active = tickets.filter(t => t.status !== "resolved");
+  const count = state => active.filter(t => getSla(t, now).state === state).length;
 
   $("#stat-open").textContent = active.length;
+  $("#stat-safe").textContent = count("safe");
+  $("#stat-risk").textContent = count("risk");
+  $("#stat-late").textContent = count("late");
+}
 
-  $("#stat-safe").textContent = active.filter(
-    t => getSla(t, now).state === "safe"
-  ).length;
+// Atualiza só os contadores de SLA a cada segundo.
+// Recriar a lista inteira fechava o seletor de status e tirava o foco no celular.
+function tickSla() {
+  document.querySelectorAll("[data-sla]").forEach(box => {
+    const ticket = tickets.find(t => t.id === Number(box.dataset.sla));
+    if (ticket) box.outerHTML = slaMarkup(ticket).trim();
+  });
 
-  $("#stat-risk").textContent = active.filter(
-    t => getSla(t, now).state === "risk"
-  ).length;
+  if (activeProfile === "technician") updateStats();
+}
 
-  $("#stat-late").textContent = active.filter(
-    t => getSla(t, now).state === "late"
-  ).length;
+function renderTechnician() {
+  updateStats();
 
   const query = ($("#tech-search").value || "").toLowerCase();
   const status = $("#tech-status-filter").value;
@@ -647,10 +653,7 @@ $("#details-dialog").addEventListener("click", event => {
 
 setInterval(() => {
   updateClock();
-
-  if (activeProfile) {
-    renderAll();
-  }
+  tickSla();
 }, 1000);
 
 updateClock();
