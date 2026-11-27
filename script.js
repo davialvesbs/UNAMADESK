@@ -1,11 +1,11 @@
 const STORAGE_KEY = "helpdesk_tickets_v1";
+const HOUR = 3600000;
 
 const PRIORITIES = {
   low: { label: "Baixa", hours: 16 },
   medium: { label: "Média", hours: 8 },
   high: { label: "Alta", hours: 4 }
 };
-
 const STATUSES = {
   open: "Aberto",
   progress: "Em andamento",
@@ -13,13 +13,17 @@ const STATUSES = {
   resolved: "Resolvido"
 };
 
-const $ = (selector) => document.querySelector(selector);
-
+const $ = (s) => document.querySelector(s);
 const screens = ["access-screen", "employee-screen", "technician-screen"];
+const num = (id) => String(id).padStart(3, "0");
+const countText = (n) => `${n} ${n === 1 ? "chamado" : "chamados"}`;
+const findTicket = (id) => tickets.find((t) => t.id === Number(id));
 
 let tickets = loadTickets();
 let activeProfile = null;
+let currentRequester = "";
 
+/* ---------- Armazenamento ---------- */
 function loadTickets() {
   try {
     const data = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
@@ -28,334 +32,155 @@ function loadTickets() {
     return [];
   }
 }
+const saveTickets = () => localStorage.setItem(STORAGE_KEY, JSON.stringify(tickets));
 
-function saveTickets() {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(tickets));
+/* ---------- Utilidades ---------- */
+function escapeHTML(v = "") {
+  return String(v).replace(/[&<>"']/g, (c) =>
+    ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 }
 
-function showScreen(screenId) {
-  screens.forEach(id => {
-    $("#" + id).classList.toggle("hidden", id !== screenId);
-  });
+const formatDate = (ts) =>
+  new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short" }).format(new Date(ts));
 
-  activeProfile =
-    screenId === "employee-screen" ? "employee" :
-    screenId === "technician-screen" ? "technician" :
-    null;
-
-  renderAll();
-
-  // Já deixa o nome informado no campo do formulário
-  if (screenId === "employee-screen" && !$("#requester").value) {
-    $("#requester").value = window.currentRequester || "";
-  }
-
-  window.scrollTo({ top: 0, behavior: "smooth" });
+function formatDuration(ms) {
+  const s = Math.max(0, Math.floor(ms / 1000));
+  return [s / 3600, (s % 3600) / 60, s % 60]
+    .map((n) => String(Math.floor(n)).padStart(2, "0"))
+    .join(":");
 }
 
 function toast(message) {
   const node = document.createElement("div");
-
   node.className = "toast";
   node.textContent = message;
-
   $("#toast-region").append(node);
-
   setTimeout(() => node.remove(), 3000);
 }
 
-function formatDate(timestamp) {
-  return new Intl.DateTimeFormat("pt-BR", {
-    dateStyle: "short",
-    timeStyle: "short"
-  }).format(new Date(timestamp));
+function addHistory(ticket, text) {
+  (ticket.history ||= []).unshift({ text, at: Date.now() });
 }
 
-function isBusinessDay(date) {
-  const day = date.getDay();
-  return day >= 1 && day <= 5;
-}
+/* ---------- SLA: só conta seg–sex, das 08h às 18h ---------- */
+const isBusinessDay = (d) => d.getDay() >= 1 && d.getDay() <= 5;
+const atHour = (d, h) => new Date(d).setHours(h, 0, 0, 0);
 
-function nextBusinessStart(date) {
-  const next = new Date(date);
-
-  next.setHours(8, 0, 0, 0);
-
-  if (date.getHours() >= 18 || !isBusinessDay(date)) {
-    do {
-      next.setDate(next.getDate() + 1);
-    } while (!isBusinessDay(next));
-
-    next.setHours(8, 0, 0, 0);
-  }
-
-  return next;
-}
-
-// Soma somente o tempo útil: segunda a sexta, das 08h às 18h.
-function addBusinessHours(startTimestamp, hours) {
-  let cursor = new Date(startTimestamp);
-  let remaining = hours * 60 * 60 * 1000;
-
-  while (remaining > 0) {
-    if (!isBusinessDay(cursor) || cursor.getHours() >= 18) {
-      cursor = nextBusinessStart(cursor);
-      continue;
-    }
-
-    if (cursor.getHours() < 8) {
-      cursor.setHours(8, 0, 0, 0);
-    }
-
-    const closing = new Date(cursor);
-    closing.setHours(18, 0, 0, 0);
-
-    const available = closing.getTime() - cursor.getTime();
-    const consumed = Math.min(remaining, available);
-
-    cursor = new Date(cursor.getTime() + consumed);
-    remaining -= consumed;
-
-    if (remaining > 0) {
-      cursor = nextBusinessStart(cursor);
-    }
-  }
-
-  return cursor.getTime();
-}
-
-function businessMsBetween(startTimestamp, endTimestamp) {
-  if (endTimestamp <= startTimestamp) return 0;
-
-  let cursor = new Date(startTimestamp);
+function businessMsBetween(start, end) {
   let total = 0;
+  const day = new Date(start);
+  day.setHours(0, 0, 0, 0);
 
-  while (cursor.getTime() < endTimestamp) {
-    if (!isBusinessDay(cursor) || cursor.getHours() >= 18) {
-      cursor = nextBusinessStart(cursor);
-
-      if (cursor.getTime() >= endTimestamp) break;
-    }
-
-    if (cursor.getHours() < 8) {
-      cursor.setHours(8, 0, 0, 0);
-    }
-
-    const closing = new Date(cursor);
-    closing.setHours(18, 0, 0, 0);
-
-    const segmentEnd = Math.min(
-      closing.getTime(),
-      endTimestamp
-    );
-
-    if (segmentEnd > cursor.getTime()) {
-      total += segmentEnd - cursor.getTime();
-    }
-
-    cursor = new Date(segmentEnd);
-
-    if (cursor.getTime() < endTimestamp && cursor.getHours() >= 18) {
-      cursor = nextBusinessStart(cursor);
-    }
+  for (; day < end; day.setDate(day.getDate() + 1)) {
+    if (!isBusinessDay(day)) continue;
+    total += Math.max(0, Math.min(atHour(day, 18), end) - Math.max(atHour(day, 8), start));
   }
-
   return total;
 }
 
-function getSla(ticket, now = Date.now()) {
-  const allowed = PRIORITIES[ticket.priority].hours * 3600000;
+function addBusinessHours(start, hours) {
+  let left = hours * HOUR;
+  const day = new Date(start);
+  day.setHours(0, 0, 0, 0);
 
-  const deadline = addBusinessHours(
-    ticket.createdAt,
-    PRIORITIES[ticket.priority].hours
-  );
-
-  if (ticket.status === "resolved") {
-    return {
-      remaining: Math.max(
-        0,
-        ticket.resolvedAt
-          ? businessMsBetween(ticket.createdAt, ticket.resolvedAt)
-          : allowed
-      ),
-      allowed,
-      deadline,
-      state: "resolved"
-    };
+  for (; ; day.setDate(day.getDate() + 1)) {
+    if (!isBusinessDay(day)) continue;
+    const from = Math.max(atHour(day, 8), start);
+    const available = atHour(day, 18) - from;
+    if (available <= 0) continue;
+    if (left <= available) return from + left;
+    left -= available;
   }
+}
 
-  const elapsed = businessMsBetween(ticket.createdAt, now);
-  const remaining = allowed - elapsed;
+function getSla(ticket, now = Date.now()) {
+  const allowed = PRIORITIES[ticket.priority].hours * HOUR;
+  const deadline = addBusinessHours(ticket.createdAt, PRIORITIES[ticket.priority].hours);
+  const end = ticket.status === "resolved" ? ticket.resolvedAt || now : now;
+  const remaining = allowed - businessMsBetween(ticket.createdAt, end);
 
   const state =
+    ticket.status === "resolved" ? "resolved" :
     remaining <= 0 ? "late" :
-    remaining <= allowed * .25 ? "risk" :
-    "safe";
+    remaining <= allowed * 0.25 ? "risk" : "safe";
 
   return { remaining, allowed, deadline, state };
 }
 
-function formatDuration(ms) {
-  if (ms <= 0) return "00:00:00";
-
-  const seconds = Math.floor(ms / 1000);
-  const h = Math.floor(seconds / 3600);
-  const m = Math.floor((seconds % 3600) / 60);
-  const s = seconds % 60;
-
-  return [h, m, s]
-    .map(n => String(n).padStart(2, "0"))
-    .join(":");
-}
-
-function priorityTag(priority) {
-  return `<span class="tag tag-${priority}">
-    ${PRIORITIES[priority].label}
-  </span>`;
-}
-
-function statusTag(status) {
-  return `<span class="tag tag-${status}">
-    ${STATUSES[status]}
-  </span>`;
-}
+/* ---------- Componentes ---------- */
+const tag = (cls, label) => `<span class="tag tag-${cls}">${label}</span>`;
 
 function slaMarkup(ticket) {
   const sla = getSla(ticket);
-
-  const stateClass =
-    sla.state === "risk" ? "risk" :
-    sla.state === "late" ? "late" : "";
-
-  const remaining = sla.remaining < 0
-    ? `-${formatDuration(Math.abs(sla.remaining))}`
-    : formatDuration(sla.remaining);
-
-  const percent = Math.max(
-    0,
-    Math.min(100, (sla.remaining / sla.allowed) * 100)
-  );
-
-  const label =
-    ticket.status === "resolved" ? "Chamado resolvido" :
-    sla.state === "late" ? "SLA ultrapassado" :
-    "Tempo útil restante";
+  const resolved = ticket.status === "resolved";
+  const cls = sla.state === "risk" || sla.state === "late" ? sla.state : "";
+  const time = sla.remaining < 0 ? `-${formatDuration(-sla.remaining)}` : formatDuration(sla.remaining);
+  const percent = Math.max(0, Math.min(100, (sla.remaining / sla.allowed) * 100));
+  const label = resolved ? "Chamado resolvido" : sla.state === "late" ? "SLA ultrapassado" : "Tempo útil restante";
 
   return `
-    <div class="sla-box ${stateClass}" data-sla="${ticket.id}">
+    <div class="sla-box ${cls}" data-sla="${ticket.id}">
       <div class="sla-label">${label}</div>
-      <div class="sla-time">
-        ${ticket.status === "resolved" ? "Concluído" : remaining}
-      </div>
-      <div class="sla-progress">
-        <span style="width:${percent}%"></span>
-      </div>
-    </div>
-  `;
+      <div class="sla-time">${resolved ? "Concluído" : time}</div>
+      <div class="sla-progress"><span style="width:${percent}%"></span></div>
+    </div>`;
 }
 
-function ticketCard(ticket, technician = false) {
+function ticketCard(t, technician = false) {
   const actions = technician
-    ? `
-      <div class="ticket-actions">
-        <select class="status-change" data-id="${ticket.id}" aria-label="Alterar status">
-          ${Object.entries(STATUSES).map(([key, value]) => `
-            <option value="${key}" ${ticket.status === key ? "selected" : ""}>
-              ${value}
-            </option>
-          `).join("")}
-        </select>
-
-        <button class="mini-button" data-action="details" data-id="${ticket.id}">
-          Detalhes
-        </button>
-
-        <button class="mini-button danger" data-action="delete" data-id="${ticket.id}">
-          Excluir
-        </button>
-      </div>
-    `
-    : `
-      <div class="ticket-actions">
-        <button class="mini-button" data-action="details" data-id="${ticket.id}">
-          Ver detalhes
-        </button>
-      </div>
-    `;
+    ? `<select class="status-change" data-id="${t.id}" aria-label="Alterar status">
+         ${Object.entries(STATUSES).map(([k, v]) =>
+           `<option value="${k}" ${t.status === k ? "selected" : ""}>${v}</option>`).join("")}
+       </select>
+       <button class="mini-button" data-action="details" data-id="${t.id}">Detalhes</button>
+       <button class="mini-button danger" data-action="delete" data-id="${t.id}">Excluir</button>`
+    : `<button class="mini-button" data-action="details" data-id="${t.id}">Ver detalhes</button>`;
 
   return `
-    <article class="ticket-card priority-${ticket.priority}">
+    <article class="ticket-card priority-${t.priority}">
       <div class="ticket-top">
-        ${priorityTag(ticket.priority)}
-        <span class="ticket-number">#${String(ticket.id).padStart(3, "0")}</span>
+        ${tag(t.priority, PRIORITIES[t.priority].label)}
+        <span class="ticket-number">#${num(t.id)}</span>
       </div>
-
-      <h3>${escapeHTML(ticket.title)}</h3>
-
-      <p class="ticket-description">
-        ${escapeHTML(ticket.description)}
-      </p>
-
+      <h3>${escapeHTML(t.title)}</h3>
+      <p class="ticket-description">${escapeHTML(t.description)}</p>
       <div class="ticket-meta">
-        <span>Solicitante: <strong>${escapeHTML(ticket.requester)}</strong></span>
-        <span>${escapeHTML(ticket.category)}</span>
+        <span>Solicitante: <strong>${escapeHTML(t.requester)}</strong></span>
+        <span>${escapeHTML(t.category)}</span>
       </div>
-
       <div class="ticket-meta" style="margin-top:7px">
-        ${statusTag(ticket.status)}
-        <span>Aberto em ${formatDate(ticket.createdAt)}</span>
+        ${tag(t.status, STATUSES[t.status])}
+        <span>Aberto em ${formatDate(t.createdAt)}</span>
       </div>
-
-      ${slaMarkup(ticket)}
-      ${actions}
-    </article>
-  `;
+      ${slaMarkup(t)}
+      <div class="ticket-actions">${actions}</div>
+    </article>`;
 }
 
-function escapeHTML(value = "") {
-  return String(value).replace(/[&<>"']/g, char => ({
-    "&": "&amp;",
-    "<": "&lt;",
-    ">": "&gt;",
-    '"': "&quot;",
-    "'": "&#39;"
-  }[char]));
-}
+/* ---------- Renderização ---------- */
+const matches = (t, q) =>
+  `${t.title} ${t.description} ${t.requester} ${t.id}`.toLowerCase().includes(q);
 
 function renderEmployee() {
-  const query = ($("#employee-search").value || "").toLowerCase();
-  const filter = $("#employee-filter").value;
+  const q = $("#employee-search").value.toLowerCase();
+  const status = $("#employee-filter").value;
 
-  const list = tickets
-    .filter(t =>
-      t.requester.toLowerCase() ===
-      (window.currentRequester || "").toLowerCase()
-    )
-    .filter(t => filter === "all" || t.status === filter)
-    .filter(t =>
-      `${t.title} ${t.description} ${t.id}`
-        .toLowerCase()
-        .includes(query)
-    );
+  const list = tickets.filter(
+    (t) =>
+      t.requester.toLowerCase() === currentRequester.toLowerCase() &&
+      (status === "all" || t.status === status) &&
+      matches(t, q)
+  );
 
-  $("#employee-count").textContent =
-    `${list.length} ${list.length === 1 ? "chamado" : "chamados"}`;
-
+  $("#employee-count").textContent = countText(list.length);
   $("#employee-tickets").innerHTML = list.length
-    ? list.map(t => ticketCard(t)).join("")
-    : `
-      <div class="empty-state">
-        Nenhum chamado encontrado. Quando você abrir uma solicitação,
-        ela aparecerá aqui.
-      </div>
-    `;
+    ? list.map((t) => ticketCard(t)).join("")
+    : `<div class="empty-state">Nenhum chamado encontrado. Quando você abrir uma solicitação, ela aparecerá aqui.</div>`;
 }
 
 function updateStats() {
-  const now = Date.now();
-  const active = tickets.filter(t => t.status !== "resolved");
-  const count = state => active.filter(t => getSla(t, now).state === state).length;
+  const active = tickets.filter((t) => t.status !== "resolved");
+  const count = (state) => active.filter((t) => getSla(t).state === state).length;
 
   $("#stat-open").textContent = active.length;
   $("#stat-safe").textContent = count("safe");
@@ -363,119 +188,105 @@ function updateStats() {
   $("#stat-late").textContent = count("late");
 }
 
-// Atualiza só os contadores de SLA a cada segundo.
-// Recriar a lista inteira fechava o seletor de status e tirava o foco no celular.
-function tickSla() {
-  document.querySelectorAll("[data-sla]").forEach(box => {
-    const ticket = tickets.find(t => t.id === Number(box.dataset.sla));
-    if (ticket) box.outerHTML = slaMarkup(ticket).trim();
-  });
-
-  if (activeProfile === "technician") updateStats();
-}
-
 function renderTechnician() {
   updateStats();
-
-  const query = ($("#tech-search").value || "").toLowerCase();
+  const q = $("#tech-search").value.toLowerCase();
   const status = $("#tech-status-filter").value;
   const priority = $("#tech-priority-filter").value;
   const sort = $("#tech-sort").value;
 
-  let list = tickets
-    .filter(t => status === "all" || t.status === status)
-    .filter(t => priority === "all" || t.priority === priority)
-    .filter(t =>
-      `${t.title} ${t.requester} ${t.id} ${t.description}`
-        .toLowerCase()
-        .includes(query)
-    );
+  const list = tickets
+    .filter((t) =>
+      (status === "all" || t.status === status) &&
+      (priority === "all" || t.priority === priority) &&
+      matches(t, q))
+    .sort((a, b) =>
+      sort === "newest" ? b.createdAt - a.createdAt :
+      sort === "deadline" ? getSla(a).remaining - getSla(b).remaining :
+      a.createdAt - b.createdAt);
 
-  list.sort((a, b) =>
-    sort === "newest"
-      ? b.createdAt - a.createdAt
-      : sort === "deadline"
-        ? getSla(a).remaining - getSla(b).remaining
-        : a.createdAt - b.createdAt
-  );
-
-  $("#tech-count").textContent =
-    `${list.length} ${list.length === 1 ? "chamado" : "chamados"}`;
-
+  $("#tech-count").textContent = countText(list.length);
   $("#technician-tickets").innerHTML = list.length
-    ? list.map(t => ticketCard(t, true)).join("")
-    : `
-      <div class="empty-state">
-        Nenhum chamado corresponde aos filtros selecionados.
-      </div>
-    `;
+    ? list.map((t) => ticketCard(t, true)).join("")
+    : `<div class="empty-state">Nenhum chamado corresponde aos filtros selecionados.</div>`;
+}
+
+function updateClock() {
+  const now = new Date();
+  $("#business-clock").textContent = new Intl.DateTimeFormat("pt-BR", {
+    weekday: "short", day: "2-digit", month: "short",
+    hour: "2-digit", minute: "2-digit", second: "2-digit"
+  }).format(now);
+
+  const working = isBusinessDay(now) && now.getHours() >= 8 && now.getHours() < 18;
+  $("#sla-status").innerHTML = `
+    <i style="background:${working ? "#32d69a" : "#e8ad42"}"></i>
+    ${working ? "SLA contando (expediente até 18h)" : "Fora do expediente — SLA pausado"}`;
 }
 
 function renderAll() {
   if (activeProfile === "employee") renderEmployee();
   if (activeProfile === "technician") renderTechnician();
-
   updateClock();
 }
 
-function updateClock() {
-  const now = new Date();
-
-  $("#business-clock").textContent =
-    new Intl.DateTimeFormat("pt-BR", {
-      weekday: "short",
-      day: "2-digit",
-      month: "short",
-      hour: "2-digit",
-      minute: "2-digit",
-      second: "2-digit"
-    }).format(now);
-
-  const working =
-    isBusinessDay(now) &&
-    now.getHours() >= 8 &&
-    now.getHours() < 18;
-
-  $("#sla-status").innerHTML = `
-    <i style="background:${working ? "#32d69a" : "#e8ad42"}"></i>
-    ${working
-      ? "SLA contando (expediente até 18h)"
-      : "Fora do expediente — SLA pausado"}
-  `;
-}
-
-function addHistory(ticket, text) {
-  ticket.history = ticket.history || [];
-
-  ticket.history.unshift({
-    text,
-    at: Date.now()
+// Atualiza só os contadores de SLA (recriar a lista fecharia o seletor de status no celular)
+function tickSla() {
+  document.querySelectorAll("[data-sla]").forEach((box) => {
+    const t = findTicket(box.dataset.sla);
+    if (t) box.outerHTML = slaMarkup(t).trim();
   });
+  if (activeProfile === "technician") updateStats();
 }
 
-$("#ticket-form").addEventListener("submit", event => {
-  event.preventDefault();
+function showScreen(id) {
+  screens.forEach((s) => $("#" + s).classList.toggle("hidden", s !== id));
+  activeProfile = id === "employee-screen" ? "employee" : id === "technician-screen" ? "technician" : null;
+  renderAll();
 
-  const form = new FormData(event.currentTarget);
+  if (id === "employee-screen" && !$("#requester").value) $("#requester").value = currentRequester;
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
 
-  const requester = String(form.get("requester")).trim();
-  const title = String(form.get("title")).trim();
-  const description = String(form.get("description")).trim();
+function showDetails(t) {
+  $("#dialog-title").textContent = `Chamado #${num(t.id)}`;
 
-  if (!requester || !title || !description) {
-    return toast("Preencha todos os campos obrigatórios.");
-  }
+  const rows = [
+    ["Título", escapeHTML(t.title)],
+    ["Solicitante", escapeHTML(t.requester)],
+    ["Categoria e prioridade", `${escapeHTML(t.category)} • ${PRIORITIES[t.priority].label}`],
+    ["Status", STATUSES[t.status]],
+    ["Descrição", escapeHTML(t.description)],
+    ["Aberto em", formatDate(t.createdAt)]
+  ].map(([k, v]) => `<div class="detail-row"><strong>${k}</strong>${v}</div>`).join("");
 
-  const id = tickets.reduce(
-    (max, t) => Math.max(max, t.id),
-    0
-  ) + 1;
+  const history = (t.history || [])
+    .map((h) => `<div class="history-item">${escapeHTML(h.text)}<time>${formatDate(h.at)}</time></div>`)
+    .join("");
 
+  $("#dialog-content").innerHTML = `
+    ${rows}
+    ${slaMarkup(t)}
+    <div class="detail-history">
+      <h3>Histórico</h3>
+      ${history || '<p class="form-footnote">Sem movimentações registradas.</p>'}
+    </div>`;
+
+  $("#details-dialog").showModal();
+}
+
+/* ---------- Eventos ---------- */
+$("#ticket-form").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const form = new FormData(e.currentTarget);
+  const [requester, title, description] = ["requester", "title", "description"]
+    .map((k) => String(form.get(k)).trim());
+
+  if (!requester || !title || !description) return toast("Preencha todos os campos obrigatórios.");
+
+  const id = tickets.reduce((max, t) => Math.max(max, t.id), 0) + 1;
   const ticket = {
-    id,
-    requester,
-    title,
-    description,
+    id, requester, title, description,
     category: form.get("category"),
     priority: form.get("priority"),
     status: "open",
@@ -483,183 +294,69 @@ $("#ticket-form").addEventListener("submit", event => {
     resolvedAt: null,
     history: []
   };
-
   addHistory(ticket, "Chamado aberto pelo funcionário.");
 
   tickets.unshift(ticket);
   saveTickets();
+  currentRequester = requester;
 
-  window.currentRequester = requester;
-
-  event.currentTarget.reset();
+  e.currentTarget.reset();
   $("#priority").value = "medium";
-
   renderAll();
-
-  toast(`Chamado #${String(id).padStart(3, "0")} aberto com sucesso!`);
+  toast(`Chamado #${num(id)} aberto com sucesso!`);
 });
 
-document.addEventListener("click", event => {
-  const enter = event.target.closest("[data-enter]");
-
+document.addEventListener("click", (e) => {
+  const enter = e.target.closest("[data-enter]");
   if (enter) {
-    if (enter.dataset.enter === "employee") {
-      const name = prompt("Informe seu nome para consultar seus chamados:");
+    if (enter.dataset.enter === "technician") return showScreen("technician-screen");
 
-      if (!name || !name.trim()) return;
-
-      window.currentRequester = name.trim();
-
-      showScreen("employee-screen");
-    } else {
-      showScreen("technician-screen");
-    }
-
-    return;
+    const name = prompt("Informe seu nome para consultar seus chamados:");
+    if (!name?.trim()) return;
+    currentRequester = name.trim();
+    return showScreen("employee-screen");
   }
 
-  if (event.target.closest("[data-home]")) {
-    showScreen("access-screen");
-    return;
-  }
+  if (e.target.closest("[data-home]")) return showScreen("access-screen");
 
-  const action = event.target.closest("[data-action]");
-
-  if (!action) return;
-
-  const ticket = tickets.find(
-    t => t.id === Number(action.dataset.id)
-  );
-
+  const action = e.target.closest("[data-action]");
+  const ticket = action && findTicket(action.dataset.id);
   if (!ticket) return;
 
-  if (action.dataset.action === "delete") {
-    if (!confirm(`Excluir o chamado #${ticket.id}? Esta ação não pode ser desfeita.`)) {
-      return;
-    }
+  if (action.dataset.action === "details") return showDetails(ticket);
 
-    tickets = tickets.filter(t => t.id !== ticket.id);
-
+  if (action.dataset.action === "delete" &&
+      confirm(`Excluir o chamado #${ticket.id}? Esta ação não pode ser desfeita.`)) {
+    tickets = tickets.filter((t) => t.id !== ticket.id);
     saveTickets();
     renderAll();
-
     toast("Chamado excluído.");
   }
-
-  if (action.dataset.action === "details") {
-    showDetails(ticket);
-  }
 });
 
-document.addEventListener("change", event => {
-  if (event.target.matches(".status-change")) {
-    const ticket = tickets.find(
-      t => t.id === Number(event.target.dataset.id)
-    );
+document.addEventListener("change", (e) => {
+  if (!e.target.matches(".status-change")) return;
 
-    if (!ticket) return;
+  const ticket = findTicket(e.target.dataset.id);
+  const status = e.target.value;
+  if (!ticket || ticket.status === status) return;
 
-    const newStatus = event.target.value;
+  ticket.status = status;
+  ticket.resolvedAt = status === "resolved" ? Date.now() : null;
+  addHistory(ticket, `Status alterado para "${STATUSES[status]}".`);
 
-    if (ticket.status === newStatus) return;
-
-    ticket.status = newStatus;
-
-    if (newStatus === "resolved") {
-      ticket.resolvedAt = Date.now();
-    } else {
-      ticket.resolvedAt = null;
-    }
-
-    addHistory(ticket, `Status alterado para "${STATUSES[newStatus]}".`);
-
-    saveTickets();
-    renderAll();
-
-    toast("Status do chamado atualizado.");
-  }
+  saveTickets();
+  renderAll();
+  toast("Status do chamado atualizado.");
 });
 
-function showDetails(ticket) {
-  $("#dialog-title").textContent =
-    `Chamado #${String(ticket.id).padStart(3, "0")}`;
-
-  const history = (ticket.history || [])
-    .map(item => `
-      <div class="history-item">
-        ${escapeHTML(item.text)}
-        <time>${formatDate(item.at)}</time>
-      </div>
-    `)
-    .join("");
-
-  $("#dialog-content").innerHTML = `
-    <div class="detail-row">
-      <strong>Título</strong>
-      ${escapeHTML(ticket.title)}
-    </div>
-
-    <div class="detail-row">
-      <strong>Solicitante</strong>
-      ${escapeHTML(ticket.requester)}
-    </div>
-
-    <div class="detail-row">
-      <strong>Categoria e prioridade</strong>
-      ${escapeHTML(ticket.category)} • ${PRIORITIES[ticket.priority].label}
-    </div>
-
-    <div class="detail-row">
-      <strong>Status</strong>
-      ${STATUSES[ticket.status]}
-    </div>
-
-    <div class="detail-row">
-      <strong>Descrição</strong>
-      ${escapeHTML(ticket.description)}
-    </div>
-
-    <div class="detail-row">
-      <strong>Aberto em</strong>
-      ${formatDate(ticket.createdAt)}
-    </div>
-
-    ${slaMarkup(ticket)}
-
-    <div class="detail-history">
-      <h3>Histórico</h3>
-      ${history || '<p class="form-footnote">Sem movimentações registradas.</p>'}
-    </div>
-  `;
-
-  $("#details-dialog").showModal();
-}
-
-$("#close-dialog").addEventListener("click", () => {
-  $("#details-dialog").close();
+$("#close-dialog").addEventListener("click", () => $("#details-dialog").close());
+$("#details-dialog").addEventListener("click", (e) => {
+  if (e.target === e.currentTarget) e.currentTarget.close();
 });
 
-$("#details-dialog").addEventListener("click", event => {
-  if (event.target === $("#details-dialog")) {
-    $("#details-dialog").close();
-  }
-});
+["employee-search", "employee-filter", "tech-search", "tech-status-filter", "tech-priority-filter", "tech-sort"]
+  .forEach((id) => ["input", "change"].forEach((ev) => $("#" + id).addEventListener(ev, renderAll)));
 
-[
-  "employee-search",
-  "employee-filter",
-  "tech-search",
-  "tech-status-filter",
-  "tech-priority-filter",
-  "tech-sort"
-].forEach(id => {
-  $("#" + id).addEventListener("input", renderAll);
-  $("#" + id).addEventListener("change", renderAll);
-});
-
-setInterval(() => {
-  updateClock();
-  tickSla();
-}, 1000);
-
+setInterval(() => { updateClock(); tickSla(); }, 1000);
 updateClock();
