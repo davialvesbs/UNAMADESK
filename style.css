@@ -948,3 +948,362 @@ input::placeholder, textarea::placeholder {
 .glass-brand .brand-mark { box-shadow: 0 0 0 3px #0f7a55; }
 .glass-card { border-bottom: 3px solid rgba(15,122,85,.9); }
 .history-item { border-left-color: var(--forest-2); }
+
+/* =========================================================
+   RESPONSIVIDADE FINAL — desktop, tablet e celular
+   Sobrescreve regras anteriores para evitar conflitos.
+   ========================================================= */
+
+html, body {
+  width: 100%;
+  max-width: 100%;
+}
+
+body {
+  min-width: 320px;
+}
+
+.app-shell,
+.workspace,
+.panel,
+.ticket-card,
+.glass-card {
+  min-width: 0;
+}
+
+img, video, iframe, canvas, svg {
+  max-width: 100%;
+}
+
+button, input, select, textarea {
+  max-width: 100%;
+}
+
+.page-heading > div,
+.section-title > div,
+.profile-choice > span:nth-child(2) {
+  min-width: 0;
+}
+
+.ticket-card,
+.ticket-description,
+.detail-row {
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
+
+@media (max-width: 1100px) {
+  .app-shell {
+    padding-left: 22px;
+    padding-right: 22px;
+  }
+
+  /* Formulário e acompanhamento ficam empilhados em telas menores. */
+  .employee-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ticket-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .stats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .toolbar-wide {
+    flex-wrap: wrap;
+  }
+
+  .toolbar-wide input {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+
+  .toolbar-wide select {
+    flex: 1 1 calc(33.333% - 10px);
+    min-width: 0;
+    width: auto;
+  }
+}
+
+@media (max-width: 700px) {
+  .topbar {
+    align-items: center;
+    padding-left: 16px;
+    padding-right: 16px;
+    gap: 12px;
+  }
+
+  .topbar-right {
+    min-width: 0;
+    max-width: 55%;
+    align-items: flex-end;
+  }
+
+  .sla-status {
+    max-width: 100%;
+    white-space: normal;
+    text-align: right;
+  }
+
+  .app-shell {
+    padding: 22px 16px 38px;
+  }
+
+  .page-heading {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .page-heading .button {
+    align-self: flex-start;
+  }
+
+  .employee-grid,
+  .ticket-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .toolbar {
+    flex-direction: column;
+  }
+
+  .toolbar input,
+  .toolbar select,
+  .toolbar-wide input,
+  .toolbar-wide select {
+    width: 100%;
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+
+  .panel,
+  .management-panel {
+    padding: 18px;
+  }
+
+  .section-title {
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .count-pill {
+    flex: none;
+  }
+
+  .access-screen {
+    min-height: 0;
+    padding: 28px 16px;
+  }
+
+  .glass-card {
+    width: 100%;
+    max-width: 460px;
+  }
+
+  .details-dialog {
+    width: calc(100% - 24px);
+    max-width: 540px;
+    max-height: 88dvh;
+    padding: 20px;
+    overflow-y: auto;
+  }
+
+  .toast-region {
+    left: 14px;
+    right: 14px;
+    bottom: calc(14px + env(safe-area-inset-bottom));
+  }
+}
+
+@media (max-width: 480px) {
+  .topbar {
+    min-height: 0;
+    padding-top: calc(10px + env(safe-area-inset-top));
+    padding-bottom: 10px;
+  }
+
+  .brand {
+    gap: 8px;
+  }
+
+  .brand-mark {
+    width: 33px;
+    height: 33px;
+    flex: 0 0 33px;
+  }
+
+  .brand strong {
+    font-size: 14px;
+  }
+
+  .brand small {
+    font-size: 9px;
+  }
+
+  .topbar-right {
+    max-width: 50%;
+  }
+
+  .sla-status {
+    font-size: 9px;
+    padding: 6px 8px;
+  }
+
+  .app-shell {
+    padding: 18px 12px 30px;
+  }
+
+  .page-heading h1 {
+    font-size: clamp(21px, 6vw, 25px);
+    line-height: 1.2;
+  }
+
+  .page-heading p {
+    font-size: 12px;
+  }
+
+  .page-heading .button {
+    width: 100%;
+    align-self: stretch;
+  }
+
+  .panel,
+  .management-panel {
+    padding: 15px;
+    border-radius: 12px;
+  }
+
+  .section-title h2 {
+    font-size: 17px;
+  }
+
+  .stats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9px;
+  }
+
+  .stat-card {
+    min-width: 0;
+    padding: 12px;
+  }
+
+  .stat-card strong {
+    font-size: 24px;
+  }
+
+  .stat-card small {
+    line-height: 1.4;
+  }
+
+  .ticket-card {
+    padding: 13px;
+  }
+
+  .ticket-top,
+  .ticket-meta {
+    flex-wrap: wrap;
+  }
+
+  .ticket-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .ticket-actions .status-change {
+    width: 100%;
+    min-width: 0;
+    flex: 1 1 100%;
+  }
+
+  .ticket-actions .mini-button {
+    min-width: 0;
+    flex: 1 1 calc(50% - 8px);
+    min-height: 42px;
+  }
+
+  .sla-time {
+    font-size: clamp(19px, 6vw, 22px);
+  }
+
+  .glass-card {
+    padding: 26px 17px 22px;
+  }
+
+  .glass-card h1 {
+    font-size: 25px;
+  }
+
+  .profile-choice {
+    gap: 11px;
+    padding: 13px 11px;
+  }
+
+  .profile-choice small {
+    line-height: 1.4;
+  }
+
+  .footer {
+    padding-left: 12px;
+    padding-right: 12px;
+    line-height: 1.5;
+  }
+}
+
+@media (max-width: 360px) {
+  .topbar-right {
+    max-width: 46%;
+  }
+
+  .brand strong {
+    font-size: 13px;
+  }
+
+  .brand small {
+    font-size: 8px;
+  }
+
+  .sla-status {
+    font-size: 8px;
+  }
+
+  .stats-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .section-title {
+    flex-wrap: wrap;
+  }
+
+  .count-pill {
+    margin-left: 0;
+  }
+
+  .glass-card h1 {
+    font-size: 23px;
+  }
+}
+
+/* Melhora a navegação por toque e evita zoom automático nos campos do iOS. */
+@media (pointer: coarse) {
+  button,
+  .profile-choice,
+  .mini-button,
+  .icon-button {
+    touch-action: manipulation;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}
