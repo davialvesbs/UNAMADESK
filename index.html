@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#14233b">
+  <title>HelpDesk | Central de Suporte</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#" aria-label="HelpDesk início">
+      <span class="brand-mark">U</span>
+      <span><strong>UNAMA Desk</strong><small>Central de suporte</small></span>
+    </a>
+    <div class="topbar-right">
+      <span id="business-clock" class="clock"></span>
+      <span id="sla-status" class="sla-status"><i></i> Verificando expediente...</span>
+    </div>
+  </header>
+
+  <main class="app-shell">
+    <section id="access-screen" class="access-screen">
+      <div class="welcome-panel">
+        <span class="eyebrow">SUPORTE TÉCNICO • TICKETING</span>
+        <h1>Como podemos<br><em>ajudar você?</em></h1>
+        <p>Entre na área correspondente ao seu perfil para abrir ou gerenciar solicitações de suporte.</p>
+        <div class="welcome-note"><span>●</span> Acompanhamento de chamados com SLA dinâmico</div>
+      </div>
+      <div class="access-panel">
+        <div class="panel-heading">
+          <span class="eyebrow">ACESSO AO SISTEMA</span>
+          <h2>Escolha seu perfil</h2>
+          <p>Esta versão acadêmica simula os perfis no mesmo navegador.</p>
+        </div>
+        <button class="profile-choice" data-enter="employee">
+          <span class="choice-icon employee-icon">♙</span>
+          <span><strong>Sou funcionário</strong><small>Abrir e acompanhar meus chamados</small></span>
+          <b>→</b>
+        </button>
+        <button class="profile-choice" data-enter="technician">
+          <span class="choice-icon technician-icon">⚙</span>
+          <span><strong>Sou técnico</strong><small>Gerenciar e atender solicitações</small></span>
+          <b>→</b>
+        </button>
+        <p class="demo-hint">Não é necessário criar conta nesta demonstração.</p>
+      </div>
+    </section>
+
+    <section id="employee-screen" class="workspace hidden">
+      <div class="page-heading">
+        <div>
+          <span class="eyebrow">ÁREA DO FUNCIONÁRIO</span>
+          <h1>Olá! Como podemos ajudar?</h1>
+          <p>Abra uma solicitação ou acompanhe os chamados que você registrou.</p>
+        </div>
+        <button class="button button-ghost" data-home>Trocar perfil</button>
+      </div>
+      <div class="employee-grid">
+        <section class="panel form-panel">
+          <div class="section-title">
+            <div><span class="eyebrow">NOVA SOLICITAÇÃO</span><h2>Abrir chamado</h2></div>
+            <span class="title-icon">＋</span>
+          </div>
+          <form id="ticket-form">
+            <label for="requester">Seu nome</label>
+            <input id="requester" name="requester" maxlength="70" placeholder="Ex.: Maria Oliveira" required>
+            <label for="title">Título do problema</label>
+            <input id="title" name="title" maxlength="90" placeholder="Ex.: Computador não liga" required>
+            <label for="category">Categoria</label>
+            <select id="category" name="category">
+              <option>Computador</option>
+              <option>Internet / Rede</option>
+              <option>Impressora</option>
+              <option>Sistema / Acesso</option>
+              <option>Telefonia</option>
+              <option>Outro</option>
+            </select>
+            <label for="priority">Prioridade</label>
+            <select id="priority" name="priority">
+              <option value="low">Baixa — 16 horas úteis</option>
+              <option value="medium" selected>Média — 8 horas úteis</option>
+              <option value="high">Alta — 4 horas úteis</option>
+            </select>
+            <label for="description">Descreva o que aconteceu</label>
+            <textarea id="description" name="description" rows="4" maxlength="1000" placeholder="Conte o que aconteceu e o que você já tentou..." required></textarea>
+            <button class="button button-primary button-full" type="submit">Enviar chamado <span>→</span></button>
+            <p class="form-footnote">O prazo é contado somente em dias úteis, das 08h às 18h, de segunda a sexta.</p>
+          </form>
+        </section>
+        <section class="panel list-panel">
+          <div class="section-title">
+            <div><span class="eyebrow">ACOMPANHAMENTO</span><h2>Meus chamados</h2></div>
+            <span id="employee-count" class="count-pill">0 chamados</span>
+          </div>
+          <div class="toolbar">
+            <input id="employee-search" type="search" placeholder="Buscar nos meus chamados..." aria-label="Buscar chamados">
+            <select id="employee-filter" aria-label="Filtrar por status">
+              <option value="all">Todos os status</option>
+              <option value="open">Aberto</option>
+              <option value="progress">Em andamento</option>
+              <option value="waiting">Aguardando</option>
+              <option value="resolved">Resolvido</option>
+            </select>
+          </div>
+          <div id="employee-tickets" class="ticket-list"></div>
+        </section>
+      </div>
+    </section>
+
+    <section id="technician-screen" class="workspace hidden">
+      <div class="page-heading">
+        <div>
+          <span class="eyebrow">CENTRAL DE OPERAÇÕES</span>
+          <h1>Painel do técnico</h1>
+          <p>Gerencie solicitações, acompanhe prioridades e monitore os prazos de SLA.</p>
+        </div>
+        <button class="button button-ghost" data-home>Trocar perfil</button>
+      </div>
+      <div class="stats-grid">
+        <article class="stat-card stat-blue"><span>Chamados abertos</span><strong id="stat-open">0</strong><small>Precisam de atendimento</small></article>
+        <article class="stat-card stat-green"><span>Dentro do prazo</span><strong id="stat-safe">0</strong><small>SLA dentro do limite</small></article>
+        <article class="stat-card stat-amber"><span>Em risco</span><strong id="stat-risk">0</strong><small>Menos de 25% do prazo</small></article>
+        <article class="stat-card stat-red"><span>Atrasados</span><strong id="stat-late">0</strong><small>Prazo de SLA excedido</small></article>
+      </div>
+      <section class="panel management-panel">
+        <div class="section-title">
+          <div><span class="eyebrow">GESTÃO DE ATENDIMENTO</span><h2>Todos os chamados</h2></div>
+          <span id="tech-count" class="count-pill">0 chamados</span>
+        </div>
+        <div class="toolbar toolbar-wide">
+          <input id="tech-search" type="search" placeholder="Buscar por número, título ou solicitante..." aria-label="Buscar chamados">
+          <select id="tech-status-filter" aria-label="Filtrar por status">
+            <option value="all">Todos os status</option>
+            <option value="open">Aberto</option>
+            <option value="progress">Em andamento</option>
+            <option value="waiting">Aguardando</option>
+            <option value="resolved">Resolvido</option>
+          </select>
+          <select id="tech-priority-filter" aria-label="Filtrar por prioridade">
+            <option value="all">Todas as prioridades</option>
+            <option value="high">Alta</option>
+            <option value="medium">Média</option>
+            <option value="low">Baixa</option>
+          </select>
+          <select id="tech-sort" aria-label="Ordenar chamados">
+            <option value="oldest">Mais antigos</option>
+            <option value="newest">Mais recentes</option>
+            <option value="deadline">Menor tempo restante</option>
+          </select>
+        </div>
+        <div id="technician-tickets" class="ticket-grid"></div>
+      </section>
+      <p class="technical-note"><strong>Regra de SLA:</strong> segunda a sexta, das 08h às 18h. Fora desse período, incluindo fins de semana, o tempo útil não é consumido.</p>
+    </section>
+  </main>
+
+  <div id="toast-region" class="toast-region" aria-live="polite"></div>
+  <dialog id="details-dialog" class="details-dialog">
+    <div class="dialog-head">
+      <div><span class="eyebrow">DETALHES DA SOLICITAÇÃO</span><h2 id="dialog-title">Chamado</h2></div>
+      <button class="icon-button" id="close-dialog" aria-label="Fechar">×</button>
+    </div>
+    <div id="dialog-content"></div>
+  </dialog>
+  <footer class="footer">HelpDesk <span>•</span> Projeto acadêmico de Desenvolvimento Web</footer>
+  <script src="script.js"></script>
+</body>
+</html>
