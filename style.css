@@ -1,10 +1,10 @@
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap');
 
 :root {
-  --navy: #14233b;
-  --navy-2: #1d3151;
-  --blue: #2859c5;
-  --blue-light: #edf3ff;
+  --navy: #0a2a86;
+  --navy-2: #1457d6;
+  --blue: #1457d6;
+  --blue-light: #e8f0ff;
   --ink: #17243a;
   --muted: #718096;
   --line: #e1e7ef;
@@ -16,6 +16,9 @@
   --red: #d94b4b;
   --red-bg: #fff0f0;
   --white: #fff;
+  --forest: #0b5d44;
+  --forest-2: #0f7a55;
+  --forest-bg: #e3f1ec;
   --shadow: 0 8px 24px rgba(20,35,59,.06);
 }
 
@@ -47,7 +50,8 @@ button {
 .topbar {
   min-height: 76px;
   padding-top: env(safe-area-inset-top);
-  background: var(--navy);
+  background: linear-gradient(110deg, #0a2a86, #1457d6);
+  border-bottom: 3px solid var(--forest);
   color: #fff;
   display: flex;
   align-items: center;
@@ -69,7 +73,7 @@ button {
   width: 38px;
   height: 38px;
   border-radius: 12px;
-  background: #2c5dc4;
+  background: #1457d6;
   display: grid;
   place-items: center;
   font: 800 20px Manrope;
@@ -82,7 +86,7 @@ button {
 
 .brand small {
   display: block;
-  color: #aebdd2;
+  color: #b4c9f2;
   font-size: 11px;
   margin-top: 2px;
 }
@@ -128,86 +132,22 @@ button {
   display: none !important;
 }
 
-.access-screen {
-  min-height: 590px;
-  display: grid;
-  grid-template-columns: 1.1fr .9fr;
-  overflow: hidden;
-  background: #fff;
-  border: 1px solid var(--line);
-  border-radius: 22px;
-  box-shadow: var(--shadow);
-}
 
-.welcome-panel {
-  background: linear-gradient(145deg, #14233b, #203e69);
-  padding: 70px 62px;
-  color: #fff;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  position: relative;
-  overflow: hidden;
-}
 
-.welcome-panel:after {
-  content: "";
-  position: absolute;
-  width: 360px;
-  height: 360px;
-  border: 1px solid #ffffff19;
-  border-radius: 50%;
-  right: -140px;
-  bottom: -170px;
-  box-shadow: 0 0 0 40px #ffffff08, 0 0 0 85px #ffffff06;
-}
 
 .eyebrow {
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 1.5px;
-  color: #7187a7;
+  color: #6f8fd0;
 }
 
-.welcome-panel .eyebrow {
-  color: #9eb8e3;
-}
 
-.welcome-panel h1 {
-  font: 800 clamp(38px, 5vw, 58px)/1.12 Manrope;
-  margin: 22px 0 16px;
-  letter-spacing: -2px;
-}
 
-.welcome-panel h1 em {
-  font-style: normal;
-  color: #8eb4ff;
-}
 
-.welcome-panel p {
-  max-width: 420px;
-  color: #c2cee0;
-  line-height: 1.8;
-  font-size: 15px;
-}
 
-.welcome-note {
-  margin-top: 48px;
-  color: #d9e5f6;
-  font-size: 12px;
-}
 
-.welcome-note span {
-  color: #48d6a0;
-  margin-right: 8px;
-}
 
-.access-panel {
-  padding: 65px 52px;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-}
 
 .panel-heading h2,
 .section-title h2 {
@@ -238,8 +178,8 @@ button {
 
 .profile-choice:hover {
   transform: translateY(-3px);
-  border-color: #9bb7f2;
-  box-shadow: 0 9px 22px #244e9014;
+  border-color: #7aa3f5;
+  box-shadow: 0 9px 22px #1457d614;
 }
 
 .choice-icon {
@@ -252,8 +192,8 @@ button {
 }
 
 .employee-icon {
-  background: #edf3ff;
-  color: #2859c5;
+  background: #e8f0ff;
+  color: #1457d6;
 }
 
 .technician-icon {
@@ -306,7 +246,7 @@ button {
 }
 
 .page-heading .eyebrow {
-  color: var(--blue);
+  color: var(--forest-2);
 }
 
 .button {
@@ -324,12 +264,12 @@ button {
 .button-primary {
   background: var(--blue);
   color: white;
-  box-shadow: 0 5px 12px #2859c526;
+  box-shadow: 0 5px 12px #1457d626;
 }
 
 .button-primary:hover {
-  background: #1e49a7;
-  box-shadow: 0 8px 17px #2859c533;
+  background: #0f46b0;
+  box-shadow: 0 8px 17px #1457d633;
 }
 
 .button-ghost {
@@ -403,8 +343,8 @@ input, select, textarea {
 }
 
 input:focus, select:focus, textarea:focus {
-  border-color: #7da2f1;
-  box-shadow: 0 0 0 3px #2859c51a;
+  border-color: #5b8df0;
+  box-shadow: 0 0 0 3px #1457d61a;
 }
 
 textarea {
@@ -535,7 +475,7 @@ input::placeholder, textarea::placeholder {
 .tag-high { background: var(--red-bg); color: #b73535; }
 .tag-medium { background: var(--amber-bg); color: #9c6500; }
 .tag-low { background: var(--green-bg); color: #11784f; }
-.tag-open { background: #edf3ff; color: #315eb8; }
+.tag-open { background: #e8f0ff; color: #1148b8; }
 .tag-progress { background: #f0edff; color: #6950b8; }
 .tag-waiting { background: #fff5df; color: #986300; }
 .tag-resolved { background: #e9f7f0; color: #11784f; }
@@ -635,7 +575,7 @@ input::placeholder, textarea::placeholder {
 .stat-card {
   background: #fff;
   border: 1px solid var(--line);
-  border-top: 3px solid #2859c5;
+  border-top: 3px solid #1457d6;
   border-radius: 12px;
   padding: 17px 19px;
   box-shadow: var(--shadow);
@@ -694,7 +634,7 @@ input::placeholder, textarea::placeholder {
 }
 
 .toast {
-  background: #172b47;
+  background: #0a2a86;
   color: #fff;
   padding: 12px 16px;
   border-radius: 10px;
@@ -712,7 +652,7 @@ input::placeholder, textarea::placeholder {
 }
 
 .details-dialog::backdrop {
-  background: #101d31a6;
+  background: #061a55a6;
   backdrop-filter: blur(3px);
 }
 
@@ -763,7 +703,7 @@ input::placeholder, textarea::placeholder {
 }
 
 .history-item {
-  border-left: 2px solid #c7d7f5;
+  border-left: 2px solid #b9cffa;
   padding: 3px 0 10px 12px;
   margin-left: 5px;
   font-size: 11px;
@@ -783,9 +723,6 @@ input::placeholder, textarea::placeholder {
 }
 
 @media (max-width: 850px) {
-  .access-screen { grid-template-columns: 1fr; }
-  .welcome-panel { padding: 45px 35px; min-height: 330px; }
-  .access-panel { padding: 38px 35px; }
   .employee-grid { grid-template-columns: 1fr; }
   .ticket-grid { grid-template-columns: 1fr; }
   .stats-grid { grid-template-columns: repeat(2, 1fr); }
@@ -804,9 +741,6 @@ input::placeholder, textarea::placeholder {
   .stats-grid { gap: 9px; }
   .stat-card { padding: 13px; }
   .stat-card strong { font-size: 25px; }
-  .access-panel { padding: 32px 22px; }
-  .welcome-panel { padding: 38px 24px; }
-  .welcome-panel h1 { font-size: 43px; }
   .ticket-actions { justify-content: flex-start; }
 }
 
@@ -833,7 +767,6 @@ input::placeholder, textarea::placeholder {
   .toolbar-wide { flex-wrap: wrap; }
   .toolbar-wide input { flex: 1 1 100%; }
   .toolbar-wide select { flex: 1 1 calc(33% - 9px); min-width: 130px; }
-  .access-screen { min-height: 0; }
 }
 
 @media (max-width: 560px) {
@@ -851,12 +784,6 @@ input::placeholder, textarea::placeholder {
 
   .app-shell { padding: 20px 14px 36px; }
 
-  .access-screen { border-radius: 16px; }
-  .welcome-panel { padding: 34px 22px; min-height: 0; }
-  .welcome-panel h1 { font-size: 36px; letter-spacing: -1.5px; margin: 16px 0 12px; }
-  .welcome-panel p { font-size: 14px; line-height: 1.65; }
-  .welcome-note { margin-top: 24px; }
-  .access-panel { padding: 26px 18px 30px; }
   .panel-heading h2 { font-size: 21px; }
   .profile-choice { padding: 15px 14px; min-height: 68px; }
   .profile-choice strong { font-size: 15px; }
@@ -906,7 +833,118 @@ input::placeholder, textarea::placeholder {
 }
 
 @media (max-width: 360px) {
-  .welcome-panel h1 { font-size: 32px; }
   .topbar-right { max-width: 48%; }
   .stat-card strong { font-size: 23px; }
 }
+
+
+/* ============ TELA INICIAL: vidro sobre cena azul ============ */
+.access-screen {
+  position: relative;
+  min-height: 640px;
+  display: grid;
+  place-items: center;
+  padding: 40px 20px;
+  overflow: hidden;
+  isolation: isolate;
+  border-radius: 24px;
+  border: 0;
+  box-shadow: 0 18px 50px rgba(10,40,130,.28);
+  background:
+    radial-gradient(55% 70% at 12% 8%, #4a97ff 0%, transparent 62%),
+    radial-gradient(45% 60% at 92% 100%, rgba(0,200,255,.38), transparent 62%),
+    linear-gradient(150deg, #0a2a86, #1457d6 55%, #0b3fb0);
+}
+
+
+
+
+
+
+
+
+
+
+.glass-card {
+  width: min(430px, 100%);
+  padding: 38px 34px 30px;
+  color: #fff;
+  border-radius: 24px;
+  background: linear-gradient(160deg, rgba(255,255,255,.26), rgba(255,255,255,.09));
+  border: 1px solid rgba(255,255,255,.38);
+  box-shadow: 0 30px 70px rgba(4,20,80,.4), inset 0 1px 0 rgba(255,255,255,.5);
+  backdrop-filter: blur(24px) saturate(1.5);
+  -webkit-backdrop-filter: blur(24px) saturate(1.5);
+}
+
+.glass-brand {
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+  font: 800 17px Manrope;
+}
+
+.glass-brand .brand-mark { background: #fff; color: #1457d6; width: 34px; height: 34px; border-radius: 11px; font-size: 18px; }
+
+.glass-card h1 {
+  font: 800 30px/1.15 Manrope;
+  letter-spacing: -.8px;
+  text-align: center;
+  margin: 26px 0 10px;
+}
+
+.glass-lead {
+  text-align: center;
+  color: rgba(255,255,255,.82);
+  line-height: 1.6;
+  margin: 0 0 8px;
+}
+
+.glass-card .profile-choice {
+  color: #fff;
+  background: rgba(255,255,255,.14);
+  border: 1px solid rgba(255,255,255,.34);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+.glass-card .profile-choice:hover {
+  background: rgba(255,255,255,.24);
+  border-color: rgba(255,255,255,.7);
+  box-shadow: 0 12px 26px rgba(3,18,75,.3);
+}
+
+.glass-card .profile-choice:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.glass-card .profile-choice small { color: rgba(255,255,255,.78); }
+.glass-card .profile-choice b { color: #fff; font-size: 24px; }
+.glass-card .employee-icon { background: #fff; color: #1b55c9; }
+.glass-card .technician-icon { background: #fff; color: #0f8a5c; }
+.glass-card .demo-hint { color: rgba(255,255,255,.7); text-align: center; line-height: 1.5; margin: 20px 0 0; }
+
+@media (max-width: 850px) {
+  .access-screen { min-height: 620px; }
+}
+
+@media (max-width: 560px) {
+  .access-screen { min-height: 0; padding: 28px 14px; border-radius: 18px; }
+  .glass-card { padding: 28px 20px 24px; border-radius: 20px; }
+  .glass-card h1 { font-size: 26px; margin-top: 22px; }
+}
+
+
+/* ============ Azul unificado + detalhes verde-escuro ============ */
+:root { accent-color: var(--forest-2); }
+
+.section-title .eyebrow { color: var(--forest-2); }
+.form-panel .title-icon { background: var(--forest-bg); color: var(--forest); }
+.count-pill { background: var(--forest-bg); color: var(--forest); }
+.technical-note strong { color: var(--forest); }
+.footer span { color: var(--forest-2); }
+.button-ghost:hover { border-color: var(--forest-2); color: var(--forest); }
+.panel { border-top: 3px solid var(--forest); }
+.stat-card { border-top-color: var(--blue); }
+.stat-green { border-top-color: var(--green); }
+.stat-amber { border-top-color: var(--amber); }
+.stat-red { border-top-color: var(--red); }
+.brand-mark { box-shadow: 0 0 0 2px var(--forest-2); }
+.glass-brand .brand-mark { box-shadow: 0 0 0 3px #0f7a55; }
+.glass-card { border-bottom: 3px solid rgba(15,122,85,.9); }
+.history-item { border-left-color: var(--forest-2); }

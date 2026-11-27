@@ -44,6 +44,12 @@ function showScreen(screenId) {
     null;
 
   renderAll();
+
+  // Já deixa o nome informado no campo do formulário
+  if (screenId === "employee-screen" && !$("#requester").value) {
+    $("#requester").value = window.currentRequester || "";
+  }
+
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
